@@ -388,7 +388,7 @@ function initScratch(){
     ctx.beginPath();ctx.arc(pos.x,pos.y,Math.max(W,H)*0.12,0,Math.PI*2);ctx.fill();
     const data=ctx.getImageData(0,0,W,H).data;
     let clear=0;
-    for(let i=3;i<data.length;i+=4)if(data[i]===0)clear++;
+    for(let i=3;i<data.length;i+=4)if(data[i]<10)clear++;
     if(clear/(W*H)>0.28){
       canvas.style.transition='opacity 0.6s ease';canvas.style.opacity='0';
       setTimeout(()=>canvas.style.display='none',650);
@@ -408,32 +408,40 @@ function launchConfetti(){
   if(confettiActive)return;
   confettiActive=true;
   const cc=document.getElementById('confetti-canvas');
-  const W=window.innerWidth||document.documentElement.clientWidth||375;
-  const H=window.innerHeight||document.documentElement.clientHeight||667;
+  const card=document.getElementById('card');
+  const W=card.clientWidth||375;
+  const H=card.clientHeight||667;
   cc.width=W;
   cc.height=H;
   cc.style.display='block';
   const ctx2=cc.getContext('2d');
   const colors=['#c09040','#d4aa58','#e8c870','#8a6a20','#f0ead6','#2e3218','#a8b870','#fff8e8'];
   const pieces=[];
-  for(let i=0;i<120;i++){
-    // burst from center of scratch card
-    const cx=W/2, cy=H*0.52;
-    const angle=Math.random()*Math.PI*2;
-    const speed=(2+Math.random()*6);
-    pieces.push({
-      x:cx,y:cy,
-      vx:Math.cos(angle)*speed,
-      vy:Math.sin(angle)*speed - (3+Math.random()*4),
-      w:5+Math.random()*7,
-      h:3+Math.random()*5,
-      r:Math.random()*Math.PI*2,
-      rv:(Math.random()-0.5)*0.3,
-      color:colors[Math.floor(Math.random()*colors.length)],
-      alpha:1,
-      shape:Math.random()>0.5?'rect':'circle'
-    });
+  function burst(cx,cy,count,angleDeg,spreadDeg,speedMin,speedMax){
+    const angleRad=angleDeg*Math.PI/180, spreadRad=spreadDeg*Math.PI/180;
+    for(let i=0;i<count;i++){
+      const a=angleRad+(Math.random()-0.5)*spreadRad;
+      const speed=speedMin+Math.random()*(speedMax-speedMin);
+      pieces.push({
+        x:cx,y:cy,
+        vx:Math.cos(a)*speed,
+        vy:-Math.sin(a)*speed,
+        w:5+Math.random()*7,
+        h:3+Math.random()*5,
+        r:Math.random()*Math.PI*2,
+        rv:(Math.random()-0.5)*0.3,
+        color:colors[Math.floor(Math.random()*colors.length)],
+        alpha:1,
+        shape:Math.random()>0.5?'rect':'circle'
+      });
+    }
   }
+  // left popper cannon, up-and-right
+  burst(W*0.05,H*0.75,40,60,75,4,10);
+  // right popper cannon, up-and-left
+  burst(W*0.95,H*0.75,40,120,75,4,10);
+  // center big burst, slightly delayed for a layered pop
+  setTimeout(()=>burst(W*0.5,H*0.6,70,90,120,5,12),120);
   let frame=0;
   function draw(){
     ctx2.clearRect(0,0,W,H);
@@ -442,7 +450,7 @@ function launchConfetti(){
       p.x+=p.vx; p.y+=p.vy; p.vy+=0.18; p.r+=p.rv;
       p.vx*=0.99;
       if(p.y<H+20){alive=true;}
-      p.alpha=Math.max(0,1-frame/140);
+      p.alpha=Math.max(0,1-frame/170);
       ctx2.save();
       ctx2.globalAlpha=p.alpha;
       ctx2.translate(p.x,p.y);
@@ -456,8 +464,8 @@ function launchConfetti(){
       ctx2.restore();
     });
     frame++;
-    if(alive&&frame<180) requestAnimationFrame(draw);
-    else{ctx2.clearRect(0,0,W,H);cc.style.display='none';confettiActive=false;}
+    if(alive&&frame<220) requestAnimationFrame(draw);
+    else{ctx2.clearRect(0,0,W,H);cc.style.display='none';confettiActive=false;pieces.length=0;}
   }
   draw();
 }
