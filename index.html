@@ -107,7 +107,8 @@ body{background:#2a2a22;font-family:'Jost',sans-serif;font-weight:300;overflow:h
 .reveal-sep{display:inline-block;width:1px;height:clamp(22px,5.5cqw,30px);background:var(--gold);margin:0 clamp(8px,2.5cqw,14px);vertical-align:middle;opacity:0.7;}
 .reveal-day{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(0.6rem,1.7cqw,0.74rem);color:var(--fg-soft);letter-spacing:0.2em;}
 #scratch-canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none;border-radius:12px;}
-.countdown-row{display:flex;gap:clamp(8px,2.5cqw,14px);align-items:flex-start;margin-top:2px;}
+.countdown-row{display:flex;gap:clamp(8px,2.5cqw,14px);align-items:flex-start;margin-top:2px;opacity:0;transition:opacity 0.7s ease 0.15s;}
+.countdown-row.revealed{opacity:1;}
 .cd-unit{display:flex;flex-direction:column;align-items:center;gap:3px;}
 .cd-num{font-family:'Cinzel',serif;font-weight:600;font-size:clamp(1.5rem,4.8cqw,2.0rem);color:var(--olive);line-height:1;min-width:clamp(1.5rem,5.5cqw,2.2rem);text-align:center;}
 .cd-lbl{font-family:'Jost',sans-serif;font-size:clamp(0.4rem,1.1cqw,0.5rem);letter-spacing:0.24em;text-transform:uppercase;color:var(--fg-soft);}
@@ -392,6 +393,7 @@ function initScratch(){
     if(clear/(W*H)>0.28){
       canvas.style.transition='opacity 0.6s ease';canvas.style.opacity='0';
       setTimeout(()=>canvas.style.display='none',650);
+      document.querySelector('.countdown-row').classList.add('revealed');
       launchConfetti();
     }
   }
