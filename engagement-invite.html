@@ -45,6 +45,8 @@ body{background:#2a2a22;font-family:'Jost',sans-serif;font-weight:300;overflow:h
 #door-left .door-ov{background:rgba(80,95,60,0.06);}
 #door-right .door-ov{background:rgba(80,95,60,0.06);}
 .seal-zone{position:absolute;top:50%;left:50%;transform:translate(-50%,-52%);width:min(165px,43cqw);height:min(165px,43cqw);border-radius:50%;cursor:pointer;z-index:5;}
+.seal-zone.tapped::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid rgba(232,200,112,0.85);animation:sealPulse 0.6s ease-out;pointer-events:none;}
+@keyframes sealPulse{0%{transform:scale(0.85);opacity:1;}100%{transform:scale(1.6);opacity:0;}}
 .tap-hint{position:absolute;bottom:max(9%,env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;font-family:'Cinzel',serif;font-size:clamp(0.46rem,1.3cqw,0.58rem);letter-spacing:0.38em;text-transform:uppercase;color:rgba(192,144,64,0.72);animation:tapPulse 3s ease-in-out infinite;text-shadow:0 1px 5px rgba(0,0,0,0.35);}
 
 /* ===== DOOR ANIMATION ===== */
@@ -197,8 +199,16 @@ body{background:#2a2a22;font-family:'Jost',sans-serif;font-weight:300;overflow:h
   <!-- P1: ENVELOPE -->
   <div class="page active" id="p1">
     <div class="pbg"></div><div class="pov"></div>
-    <div class="pc">
-      <div class="seal-zone" onclick="goTo(2)"></div>
+    <div class="door door-left" id="door-left">
+      <div class="door-bg"></div>
+      <div class="door-ov"></div>
+    </div>
+    <div class="door door-right" id="door-right">
+      <div class="door-bg"></div>
+      <div class="door-ov"></div>
+    </div>
+    <div class="pc" id="p1-content">
+      <div class="seal-zone" onclick="openEnvelope()"></div>
       <div class="tap-hint">Tap the seal to open</div>
     </div>
   </div>
@@ -339,8 +349,62 @@ function goTo(n) {
   document.getElementById('p'+n).classList.add('active');
   updateNav();
   if (n === 3) initScratch();
+  if (n === 1) resetEnvelope();
 }
 function goBack() { if (cur > 1) goTo(cur - 1); }
+
+let envelopeOpening = false;
+function openEnvelope(){
+  if (envelopeOpening) return;
+  envelopeOpening = true;
+  const p1 = document.getElementById('p1');
+  const p2 = document.getElementById('p2');
+  const seal = p1.querySelector('.seal-zone');
+  const content = document.getElementById('p1-content');
+  const pbg = p1.querySelector('.pbg');
+  const pov = p1.querySelector('.pov');
+  seal.classList.add('tapped');
+  p1.style.zIndex = '2';
+  p2.style.transition = 'none';
+  p2.style.opacity = '1';
+  p1.classList.add('doors-open');
+  document.getElementById('door-left').classList.add('open-left');
+  document.getElementById('door-right').classList.add('open-right');
+  content.style.transition = 'opacity 0.4s ease';
+  content.style.opacity = '0';
+  pbg.style.transition = 'opacity 0.5s ease 0.25s';
+  pbg.style.opacity = '0';
+  pov.style.transition = 'opacity 0.5s ease 0.25s';
+  pov.style.opacity = '0';
+  setTimeout(() => {
+    p1.classList.remove('active');
+    cur = 2;
+    p2.classList.add('active');
+    p2.style.transition = '';
+    p2.style.opacity = '';
+    p1.style.zIndex = '';
+    updateNav();
+    envelopeOpening = false;
+  }, 1000);
+}
+function resetEnvelope(){
+  const p1 = document.getElementById('p1');
+  const seal = p1.querySelector('.seal-zone');
+  const content = document.getElementById('p1-content');
+  const pbg = p1.querySelector('.pbg');
+  const pov = p1.querySelector('.pov');
+  p1.classList.remove('doors-open');
+  document.getElementById('door-left').classList.remove('open-left');
+  document.getElementById('door-right').classList.remove('open-right');
+  seal.classList.remove('tapped');
+  p1.style.zIndex = '';
+  content.style.transition = '';
+  content.style.opacity = '';
+  pbg.style.transition = '';
+  pbg.style.opacity = '';
+  pov.style.transition = '';
+  pov.style.opacity = '';
+}
 function updateNav() {
   document.getElementById('dot-nav').classList.toggle('show', cur > 1);
   document.querySelectorAll('.dot').forEach(d => d.classList.toggle('cur', +d.dataset.p === cur));
@@ -351,7 +415,9 @@ document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[
 document.addEventListener('touchend',e=>{
   const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
   if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){
-    if(dx<0&&cur<4)goTo(cur+1);else if(dx>0&&cur>1)goTo(cur-1);
+    if(dx<0&&cur===1)openEnvelope();
+    else if(dx<0&&cur<4)goTo(cur+1);
+    else if(dx>0&&cur>1)goTo(cur-1);
   }
 },{passive:true});
 const EVENT=new Date('2026-12-30T20:30:00+05:30');
