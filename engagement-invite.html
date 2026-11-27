@@ -30,8 +30,12 @@ body{background:#2a2a22;font-family:'Jost',sans-serif;font-weight:300;overflow:h
 .stage{width:100vw;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;background:#2a2a22;}
 .card{position:relative;container-type:size;height:100vh;height:100dvh;width:min(100vw,calc(100vh*9/16));width:min(100vw,calc(100dvh*9/16));overflow:hidden;}
 
-.page{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.75s ease;overflow:hidden;}
-.page.active{opacity:1;pointer-events:all;}
+.page{display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;}
+#p1{position:absolute;inset:0;z-index:20;transition:opacity 0.6s ease;}
+#p1.hidden-cover{opacity:0;pointer-events:none;}
+.scroll-wrap{position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none;}
+.scroll-wrap::-webkit-scrollbar{display:none;}
+.scroll-wrap>.page{position:relative;width:100%;height:100%;flex-shrink:0;scroll-snap-align:start;scroll-snap-stop:always;}
 
 .pbg{position:absolute;inset:0;background-size:cover;background-position:center;}
 .pov{position:absolute;inset:0;}
@@ -191,8 +195,8 @@ body{background:#2a2a22;font-family:'Jost',sans-serif;font-weight:300;overflow:h
 <div class="stage">
 <div class="card" id="card">
 
-  <!-- P1: ENVELOPE -->
-  <div class="page active" id="p1">
+  <!-- P1: ENVELOPE (fixed cover overlay, not part of the scroll flow) -->
+  <div class="page" id="p1">
     <div class="pbg"></div><div class="pov"></div>
     <div class="door door-left" id="door-left">
       <div class="door-bg"></div>
@@ -208,6 +212,7 @@ body{background:#2a2a22;font-family:'Jost',sans-serif;font-weight:300;overflow:h
     </div>
   </div>
 
+  <div class="scroll-wrap" id="scroll-wrap">
   <!-- P2: INVITATION -->
   <div class="page" id="p2">
     <div class="pbg"></div><div class="pov"></div>
@@ -324,6 +329,7 @@ body{background:#2a2a22;font-family:'Jost',sans-serif;font-weight:300;overflow:h
       </div>
     </div>
   </div>
+  </div>
 
   <canvas id="confetti-canvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:50;display:none;"></canvas>
   <nav id="dot-nav">
@@ -338,30 +344,50 @@ body{background:#2a2a22;font-family:'Jost',sans-serif;font-weight:300;overflow:h
 
 <script>
 let cur = 1;
+const scrollWrap = document.getElementById('scroll-wrap');
+let navLock = false;
+
 function goTo(n) {
-  document.getElementById('p'+cur).classList.remove('active');
+  if (n === 1) {
+    cur = 1;
+    document.getElementById('p1').classList.remove('hidden-cover');
+    resetEnvelope();
+    scrollWrap.scrollTo({top: 0, behavior: 'instant'});
+    updateNav();
+    return;
+  }
   cur = n;
-  document.getElementById('p'+n).classList.add('active');
+  navLock = true;
+  document.getElementById('p'+n).scrollIntoView({behavior: 'smooth', block: 'start'});
   updateNav();
   if (n === 3) initScratch();
-  if (n === 1) resetEnvelope();
+  clearTimeout(window.__navLockTimer);
+  window.__navLockTimer = setTimeout(() => { navLock = false; }, 700);
 }
 function goBack() { if (cur > 1) goTo(cur - 1); }
+
+function syncCurFromScroll() {
+  if (navLock) return;
+  const idx = Math.round(scrollWrap.scrollTop / scrollWrap.clientHeight) + 2;
+  const clamped = Math.min(4, Math.max(2, idx));
+  if (clamped !== cur) {
+    cur = clamped;
+    updateNav();
+    if (cur === 3) initScratch();
+  }
+}
+scrollWrap.addEventListener('scroll', () => requestAnimationFrame(syncCurFromScroll), {passive: true});
 
 let envelopeOpening = false;
 function openEnvelope(){
   if (envelopeOpening) return;
   envelopeOpening = true;
   const p1 = document.getElementById('p1');
-  const p2 = document.getElementById('p2');
   const seal = p1.querySelector('.seal-zone');
   const content = document.getElementById('p1-content');
   const pbg = p1.querySelector('.pbg');
   const pov = p1.querySelector('.pov');
   seal.classList.add('tapped');
-  p1.style.zIndex = '2';
-  p2.style.transition = 'none';
-  p2.style.opacity = '1';
   p1.classList.add('doors-open');
   document.getElementById('door-left').classList.add('open-left');
   document.getElementById('door-right').classList.add('open-right');
@@ -372,12 +398,9 @@ function openEnvelope(){
   pov.style.transition = 'opacity 0.5s ease 0.25s';
   pov.style.opacity = '0';
   setTimeout(() => {
-    p1.classList.remove('active');
     cur = 2;
-    p2.classList.add('active');
-    p2.style.transition = '';
-    p2.style.opacity = '';
-    p1.style.zIndex = '';
+    scrollWrap.scrollTo({top: 0, behavior: 'instant'});
+    p1.classList.add('hidden-cover');
     updateNav();
     envelopeOpening = false;
   }, 1000);
@@ -392,7 +415,6 @@ function resetEnvelope(){
   document.getElementById('door-left').classList.remove('open-left');
   document.getElementById('door-right').classList.remove('open-right');
   seal.classList.remove('tapped');
-  p1.style.zIndex = '';
   content.style.transition = '';
   content.style.opacity = '';
   pbg.style.transition = '';
@@ -405,16 +427,22 @@ function updateNav() {
   document.querySelectorAll('.dot').forEach(d => d.classList.toggle('cur', +d.dataset.p === cur));
   document.getElementById('back-btn').classList.toggle('show', cur > 1);
 }
-let sx=0,sy=0;
-document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
-document.addEventListener('touchend',e=>{
-  const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
-  if(Math.abs(dy)>45&&Math.abs(dy)>Math.abs(dx)){
-    if(dy<0&&cur===1)openEnvelope();
-    else if(dy<0&&cur<4)goTo(cur+1);
-    else if(dy>0&&cur>1)goTo(cur-1);
-  }
-},{passive:true});
+
+function tryOpenFromGesture(){
+  if (cur === 1 && !envelopeOpening) openEnvelope();
+}
+const p1El = document.getElementById('p1');
+p1El.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (e.deltaY > 0) tryOpenFromGesture();
+}, {passive: false});
+let p1TouchStartY = 0;
+p1El.addEventListener('touchstart', e => { p1TouchStartY = e.touches[0].clientY; }, {passive: true});
+p1El.addEventListener('touchmove', e => { e.preventDefault(); }, {passive: false});
+p1El.addEventListener('touchend', e => {
+  const dy = e.changedTouches[0].clientY - p1TouchStartY;
+  if (dy < -45) tryOpenFromGesture();
+}, {passive: true});
 const EVENT=new Date('2026-12-30T20:30:00+05:30');
 function tick(){
   const diff=EVENT-Date.now();
