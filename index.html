@@ -464,12 +464,24 @@ function resetEnvelope(){
   document.getElementById('door-right').classList.remove('open-right');
   seal.classList.remove('tapped');
   stopMusic();
-  content.style.transition = '';
-  content.style.opacity = '';
-  pbg.style.transition = '';
-  pbg.style.opacity = '';
-  pov.style.transition = '';
-  pov.style.opacity = '';
+  // keep the background/content hidden until the doors finish sliding shut
+  // (1.1s), so the already-complete image doesn't flash in underneath the
+  // still-animating door panels
+  content.style.transition = 'none';
+  content.style.opacity = '0';
+  pbg.style.transition = 'none';
+  pbg.style.opacity = '0';
+  pov.style.transition = 'none';
+  pov.style.opacity = '0';
+  clearTimeout(window.__envelopeResetTimer);
+  window.__envelopeResetTimer = setTimeout(() => {
+    content.style.transition = '';
+    content.style.opacity = '';
+    pbg.style.transition = '';
+    pbg.style.opacity = '';
+    pov.style.transition = '';
+    pov.style.opacity = '';
+  }, 1150);
 }
 function updateNav() {
   document.getElementById('dot-nav').classList.toggle('show', cur > 1);
