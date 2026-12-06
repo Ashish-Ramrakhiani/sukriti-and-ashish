@@ -452,14 +452,7 @@ function syncCurFromScroll() {
     if (cur === 3) initScratch();
   }
 }
-let scrollHintDismissed = false;
-scrollWrap.addEventListener('scroll', () => {
-  requestAnimationFrame(syncCurFromScroll);
-  if (!scrollHintDismissed && scrollWrap.scrollTop > 10) {
-    scrollHintDismissed = true;
-    document.getElementById('scroll-hint').classList.add('hide');
-  }
-}, {passive: true});
+scrollWrap.addEventListener('scroll', () => requestAnimationFrame(syncCurFromScroll), {passive: true});
 
 let envelopeOpening = false;
 function openEnvelope(){
@@ -523,6 +516,7 @@ function updateNav() {
   document.getElementById('dot-nav').classList.toggle('show', cur > 1);
   document.querySelectorAll('.dot').forEach(d => d.classList.toggle('cur', +d.dataset.p === cur));
   document.getElementById('back-btn').classList.toggle('show', cur > 1);
+  document.getElementById('scroll-hint').classList.toggle('hide', cur !== 2);
 }
 
 function tryOpenFromGesture(){
