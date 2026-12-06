@@ -52,7 +52,7 @@ body{background:#2a2a22;font-family:'Jost',sans-serif;font-weight:300;overflow:h
 .seal-zone::before{content:'';position:absolute;inset:-8%;border-radius:50%;border:2px solid rgba(232,200,112,0.6);animation:sealInvite 2.2s ease-in-out infinite;pointer-events:none;}
 .seal-zone.tapped::before{display:none;}
 .seal-zone.tapped::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid rgba(232,200,112,0.85);animation:sealPulse 0.6s ease-out;pointer-events:none;}
-@keyframes sealInvite{0%,100%{transform:scale(0.92);opacity:0.2;}50%{transform:scale(1.12);opacity:0.75;}}
+@keyframes sealInvite{0%,100%{transform:scale(0.96);opacity:0.2;}50%{transform:scale(1.04);opacity:0.75;}}
 @keyframes sealPulse{0%{transform:scale(0.85);opacity:1;}100%{transform:scale(1.6);opacity:0;}}
 .tap-hint{position:absolute;bottom:max(9%,env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;font-family:'Cinzel',serif;font-size:clamp(0.619rem,1.75cqw,0.78rem);letter-spacing:0.38em;text-transform:uppercase;color:rgba(192,144,64,0.72);animation:tapPulse 3s ease-in-out infinite;text-shadow:0 1px 5px rgba(0,0,0,0.35);}
 
