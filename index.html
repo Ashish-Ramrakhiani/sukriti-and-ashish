@@ -374,12 +374,15 @@ body{background:#2a2a22;font-family:'Jost',sans-serif;font-weight:300;overflow:h
 <script>
 const bgMusic = document.getElementById('bg-music');
 let musicMuted = false;
+let musicActive = false;
 function startMusic(){
+  musicActive = true;
   bgMusic.currentTime = 0;
   bgMusic.play().catch(()=>{});
   document.getElementById('music-btn').classList.add('show');
 }
 function stopMusic(){
+  musicActive = false;
   document.getElementById('music-btn').classList.remove('show');
   bgMusic.pause();
   bgMusic.currentTime = 0;
@@ -391,6 +394,13 @@ function toggleMusic(){
   document.querySelector('#music-btn .icon-on').style.display = musicMuted ? 'none' : 'block';
   document.querySelector('#music-btn .icon-off').style.display = musicMuted ? 'block' : 'none';
 }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (!bgMusic.paused) bgMusic.pause();
+  } else if (musicActive && bgMusic.paused) {
+    bgMusic.play().catch(()=>{});
+  }
+});
 
 let cur = 1;
 const scrollWrap = document.getElementById('scroll-wrap');
